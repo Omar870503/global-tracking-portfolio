@@ -117,6 +117,30 @@ A SaaS platform that digitizes the entire delivery workflow:
 
 ---
 
+## Mobile App (driver and monitoring)
+
+The driver does the real work on a phone, so the mobile app is not a companion viewer: it is where a route is started and every visit is closed. Built with **Expo + React Native + TypeScript**, against the same REST API as the web app.
+
+| Screen | Role | What it does |
+|--------|------|--------------|
+| Login | All | Session with rotating refresh tokens stored in Expo SecureStore |
+| Today's route | Driver | Active routes for the day; completed ones drop out of the list |
+| Route detail | Driver | Stops in delivery order and the **start route** action |
+| Visit detail | Driver | Address, contact, time window, and the closing flow |
+| Driver map | Driver | Own position plus the stops of the active route |
+| Fleet map | Admin / Operator | Live positions of every driver, fed by SignalR instead of polling |
+| Route history | Admin / Operator | Paginated replay of a route's recorded positions |
+
+**Route start is enforced, not cosmetic:** the button is available only when the route is startable *and* assigned to the authenticated driver, and the API enforces the same rule.
+
+**Closing a visit requires evidence:** per-guide typed photo slots (delivery, signed document, failure), the company's own failure-reason catalog, and delivery gated on guide verification with driver confirmation.
+
+**Stop order has two fields:** an administrator-fixed slot that the driver can never move, and the effective position that the driver can reorder. Automatic sequencing is deterministic — nearest neighbor plus a bounded 2-opt that respects fixed anchors — so the same input always yields the same route.
+
+Details: [Mobile app](docs/mobile.md) · [Mobile auth](docs/mobile-auth.md) · [Stop sequencing contract](docs/mobile-route-sequencing.md)
+
+---
+
 ## Database Design
 
 ```
@@ -162,13 +186,23 @@ Key decisions documented with full rationale and trade-offs:
 | [ADR-003](docs/DECISIONS.md#adrs-003--react-native-for-mobile-app) | React Native for Mobile App | Active |
 | [ADR-004](docs/DECISIONS.md#adrs-004--file-watcher-agent-over-manual-upload) | File Watcher Agent over Manual Upload | Active |
 | [ADR-005](docs/DECISIONS.md#adrs-005--uuid-primary-keys) | UUID Primary Keys | Active |
+| [ADR-006](docs/DECISIONS.md#adr-006--flexible-driver-vehicle-assignment) | Flexible Driver-Vehicle Assignment | Active |
+| [ADR-007](docs/DECISIONS.md#adr-007--failed-orders-create-new-records-when-rescheduled) | Failed Orders Create New Records When Rescheduled | Active |
+| [ADR-008](docs/DECISIONS.md#adr-008--b2b-tracking-via-token-link-no-login) | B2B Tracking via Token Link (No Login) | Active |
 | [ADR-010](docs/DECISIONS.md#adrs-010--tdd-as-development-methodology) | TDD as Development Methodology | Active |
 
 ---
 
 ## Project Status
 
-🚧 **In development — MVP phase**
+**Working MVP — web app, API and driver mobile app.** Last product change: **2026-11-26**. The repository history is over 380 commits, 43 of them in the mobile app.
+
+| Month | Milestone |
+|-------|-----------|
+| 2026-07 | Schema isolation and row-level security per tenant |
+| 2026-08 | Routing providers (Valhalla with OSRM fallback) and persisted route geometry |
+| 2026-10 | Mobile: driver and fleet maps, SignalR event client, visit detail, route history playback |
+| 2026-11 | Mobile: typed evidence photos per guide, failure-reason catalog, delivery gated on guide verification, driver-started routes |
 
 Target market: Chilean SMEs with delivery fleets (2–50 vehicles) in distribution, wholesale, and food service industries.
 
@@ -184,6 +218,9 @@ Target market: Chilean SMEs with delivery fleets (2–50 vehicles) in distributi
 - [Tracking API](docs/tracking-api.md) — REST + WebSocket API documentation
 - [Geofencing](docs/geofencing.md) — Automatic arrival detection
 - [SignalR Tracking](docs/signalr-tracking.md) — Real-time WebSocket implementation
+- [Mobile App](docs/mobile.md) — Screens, session handling, route execution and visit closing
+- [Mobile Auth](docs/mobile-auth.md) — Refresh-token rotation, grant-family replay detection, CORS policy
+- [Stop Sequencing](docs/mobile-route-sequencing.md) — Fixed vs effective stop order, sequencer, driver endpoints
 
 ---
 
